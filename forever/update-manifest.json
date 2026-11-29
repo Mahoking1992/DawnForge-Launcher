@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "launcher": {
     "version": "0.3.5",
-    "url": "https://dawnforge.eu/forever/download/DawnForgeForeverLauncher.exe?v=035-final",
-    "sha256": "68516f54a58a5db5fe096dda81235ea1bb52cc24159ac3f7410293e9b0928649"
+    "url": "https://dawnforge.eu/forever/download/DawnForgeForeverLauncher.exe?v=035-icon",
+    "sha256": "54c3e4ea1a80abb9bd53c0e346533d16e976c2c96ee8468d7f5f605f8b666dbd"
   },
   "files": []
 }
