@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "launcher": {
-    "version": "0.2.4",
-    "url": "https://raw.githubusercontent.com/Mahoking1992/DawnForge-Launcher/main/download/DawnForgeForeverLauncher.exe",
-    "sha256": "31876140bbd60484360ecb3a3da6da757ae86ca6ab151e8f73ad2fba1f958f3b"
+    "version": "0.3.5",
+    "url": "https://dawnforge.eu/forever/download/DawnForgeForeverLauncher.exe?v=035-final",
+    "sha256": "68516f54a58a5db5fe096dda81235ea1bb52cc24159ac3f7410293e9b0928649"
   },
   "files": []
 }
