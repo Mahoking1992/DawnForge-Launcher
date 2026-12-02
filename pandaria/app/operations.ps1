@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:origin = 'https://77.216.169.219'
-$script:launcherVersion = [version]'0.1.7'
+$script:launcherVersion = [version]'0.1.8'
 $script:pendingFile = '.dawnforge-pandaria-download-pending'
 
 function Open-Response([string]$Url, [int64]$Offset = 0, [bool]$AllowReleaseRedirect = $false) {
@@ -226,9 +226,17 @@ function Sync-Client([string]$GameDir, $Queue, [string]$LauncherExe) {
         while (-not $process.HasExited) {
             [int64]$done = 0
 
-            Get-ChildItem -LiteralPath $GameDir -Force -File |
-                Where-Object { $_.Name -match '^\.pandaria-[0-9a-f]{64}\.part[0-7]$' } |
-                ForEach-Object { $done += $_.Length }
+            $progressFile = Join-Path $GameDir '.pandaria-progress'
+            $done = $previous
+
+            if (Test-Path -LiteralPath $progressFile) {
+                try {
+                    [int64]$value = [IO.File]::ReadAllText($progressFile)
+                    if ($value -ge $previous -and $value -le $total) {
+                        $done = $value
+                    }
+                } catch {}
+            }
 
             $now = Get-Date
             $elapsed = ($now - $last).TotalSeconds

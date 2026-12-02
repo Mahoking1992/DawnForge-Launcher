@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -77,6 +78,27 @@ func downloadArchive(dir string) error {
 		}
 	}
 
+	var downloaded atomic.Int64
+	progressPath := filepath.Join(dir, ".pandaria-progress")
+	defer os.Remove(progressPath)
+
+	stopProgress := make(chan struct{})
+	defer close(stopProgress)
+
+	go func() {
+		ticker := time.NewTicker(time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopProgress:
+				return
+			case <-ticker.C:
+				_ = os.WriteFile(progressPath,
+					[]byte(fmt.Sprintf("%d", downloaded.Load())), 0600)
+			}
+		}
+	}()
+
 	const workers = 8
 	var wg sync.WaitGroup
 	errs := make(chan error, workers)
@@ -111,6 +133,9 @@ func downloadArchive(dir string) error {
 					return
 				}
 				offset := st.Size()
+				if attempt == 0 && offset <= expected {
+					downloaded.Add(offset)
+				}
 
 				if offset == expected {
 					f.Close()
@@ -139,7 +164,7 @@ func downloadArchive(dir string) error {
 
 					if r.StatusCode == 206 &&
 						r.Header.Get("Content-Range") == want {
-						_, err = io.CopyN(f, r.Body, expected-offset)
+						_, err = io.CopyN(io.MultiWriter(f, progressCounter{&downloaded}), r.Body, expected-offset)
 					} else {
 						err = fmt.Errorf("invalid range response")
 					}
@@ -206,4 +231,13 @@ func downloadArchive(dir string) error {
 			fmt.Sprintf(".pandaria-%s.part%d", m.Archive.SHA256, i)))
 	}
 	return nil
+}
+
+type progressCounter struct {
+	total *atomic.Int64
+}
+
+func (p progressCounter) Write(b []byte) (int, error) {
+	p.total.Add(int64(len(b)))
+	return len(b), nil
 }
