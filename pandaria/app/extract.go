@@ -26,6 +26,15 @@ func extractArchive(dir string) error {
 
 	seen := make(map[string]bool)
 
+	progress := &phaseProgress{dir: dir, phase: "Extracting client"}
+	for _, entry := range reader.File {
+		if !entry.FileInfo().IsDir() {
+			progress.total += int64(entry.UncompressedSize64)
+			progress.fileTotal++
+		}
+	}
+	progress.publish()
+
 	for _, entry := range reader.File {
 		name := strings.ReplaceAll(entry.Name, "\\", "/")
 		clean := strings.TrimSuffix(name, "/")
@@ -79,6 +88,8 @@ func extractArchive(dir string) error {
 		if strings.HasPrefix(key, "wtf/") ||
 			key == "data/enus/realmlist.wtf" {
 			if _, err := os.Stat(target); err == nil {
+				progress.done += int64(entry.UncompressedSize64)
+				progress.files++
 				continue
 			}
 		}
@@ -104,7 +115,7 @@ func extractArchive(dir string) error {
 			return err
 		}
 
-		n, copyErr := io.Copy(output, input)
+		n, copyErr := io.Copy(io.MultiWriter(output, progress), input)
 		closeErr := output.Close()
 		input.Close()
 
@@ -117,6 +128,7 @@ func extractArchive(dir string) error {
 		if err := os.Rename(temp, target); err != nil {
 			return err
 		}
+		progress.files++
 	}
 
 	return nil

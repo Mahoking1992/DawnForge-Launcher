@@ -66,7 +66,11 @@ func downloadArchive(dir string) error {
 		}
 
 		h := sha256.New()
-		_, err = io.Copy(h, f)
+
+		verify := &phaseProgress{dir: dir, phase: "Verifying ZIP", total: m.Archive.Size}
+		verify.publish()
+		_, err = io.Copy(io.MultiWriter(h, verify), f)
+		verify.publish()
 		f.Close()
 
 		if err == nil && hex.EncodeToString(h.Sum(nil)) == m.Archive.SHA256 {
@@ -195,7 +199,10 @@ func downloadArchive(dir string) error {
 	}
 
 	h := sha256.New()
-	writer := io.MultiWriter(out, h)
+
+	verify := &phaseProgress{dir: dir, phase: "Merging and verifying ZIP", total: m.Archive.Size}
+	verify.publish()
+	writer := io.MultiWriter(out, h, verify)
 
 	for i := 0; i < workers; i++ {
 		part := filepath.Join(dir,
@@ -213,6 +220,7 @@ func downloadArchive(dir string) error {
 		}
 	}
 
+	verify.publish()
 	if err := out.Close(); err != nil {
 		return err
 	}

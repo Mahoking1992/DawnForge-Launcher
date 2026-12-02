@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:origin = 'https://77.216.169.219'
-$script:launcherVersion = [version]'0.1.8'
+$script:launcherVersion = [version]'0.1.9'
 $script:pendingFile = '.dawnforge-pandaria-download-pending'
 
 function Open-Response([string]$Url, [int64]$Offset = 0, [bool]$AllowReleaseRedirect = $false) {
@@ -215,6 +215,12 @@ function Sync-Client([string]$GameDir, $Queue, [string]$LauncherExe) {
         $errorFile = Join-Path $GameDir '.pandaria-install-error'
         Remove-Item -LiteralPath $errorFile -Force -ErrorAction SilentlyContinue
 
+
+        $phaseFile = Join-Path $GameDir '.pandaria-phase'
+        Remove-Item -LiteralPath $phaseFile -Force -ErrorAction SilentlyContinue
+        $lastPhase = ''
+        [int64]$phasePrevious = 0
+
         $process = Start-Process -FilePath $LauncherExe `
             -ArgumentList ('--install-archive "' + $GameDir + '"') `
             -PassThru -WindowStyle Hidden
@@ -246,9 +252,31 @@ function Sync-Client([string]$GameDir, $Queue, [string]$LauncherExe) {
                 $speed = ($done - $previous) / $elapsed
             }
 
-            if (Test-Path -LiteralPath $archive) {
-                Publish-Progress $Queue 'Verifying or extracting ZIP...' $total $total
-            } else {
+
+            $phaseShown = $false
+            if (Test-Path -LiteralPath $phaseFile) {
+                try {
+                    $parts = [IO.File]::ReadAllText($phaseFile).Split('|')
+                    if ($parts.Count -eq 5) {
+                        $phase = $parts[0]
+                        [int64]$phaseDone = $parts[1]
+                        [int64]$phaseTotal = $parts[2]
+                        $phaseSpeed = 0
+                        if ($phase -eq $lastPhase -and $elapsed -gt 0) {
+                            $phaseSpeed = [Math]::Max(0, ($phaseDone - $phasePrevious) / $elapsed)
+                        }
+                        $message = $phase
+                        if ($phase -eq 'Extracting client') {
+                            $message += " - $($parts[3]) / $($parts[4]) files"
+                        }
+                        Publish-Progress $Queue $message $phaseDone $phaseTotal $phaseSpeed
+                        $lastPhase = $phase
+                        $phasePrevious = $phaseDone
+                        $phaseShown = $true
+                    }
+                } catch {}
+            }
+            if (-not $phaseShown) {
                 Publish-Progress $Queue 'Downloading with 8 connections...' $done $total $speed
             }
 
@@ -259,7 +287,9 @@ function Sync-Client([string]$GameDir, $Queue, [string]$LauncherExe) {
             $process.Refresh()
         }
 
+
         $process.WaitForExit()
+        Remove-Item -LiteralPath $phaseFile -Force -ErrorAction SilentlyContinue
 
         if ($process.ExitCode -ne 0) {
             if (Test-Path -LiteralPath $errorFile) {
