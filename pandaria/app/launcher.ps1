@@ -213,126 +213,14 @@ function Check-Server {
  $w=if($r.world){'ONLINE'}else{'OFFLINE'}
  $ServerTitle.Text="AUTH: $a | WORLD: $w"
  }
- if($null -ne $r.online_players -and "$($r.online_players)" -match '^\d+function Update-Launcher {
- $manifest=Get-Manifest
- $remote=$manifest.launcher
- if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
- if([Version]$remote.version -le [Version]'0.1.0'){return $false}
- $dir=Join-Path $AppDirectory 'Updates'
- $target=Join-Path $dir ('DawnForgePandariaLauncher-'+([Version]$remote.version)+'.exe')
- Fetch-VerifiedFile ([string]$remote.url) ([string]$remote.sha256) $target 104857600 | Out-Null
- Msg "Verified launcher update saved to $target"
- return $true
-}
-function Client-Installed {
- if(-not $cfg.GameDir){return $false}
- if(Test-Path (Join-Path $cfg.GameDir '.dawnforge-pandaria-download-pending')){return $false}
- return (Test-Path (Join-Path $cfg.GameDir 'Wow.exe') -PathType Leaf) -and (Test-Path (Join-Path $cfg.GameDir 'Data') -PathType Container)
-}
-function Refresh-PlayState {
- $window.FindName('Play').Content=if(Client-Installed){'PLAY'}else{'DOWNLOAD'}
-}
-function Play-Game {
- if(-not (Ensure-GameFolder)){return}
- if(-not (Client-Installed)){Sync-Files; if(-not (Client-Installed)){return}}
- $exe=Join-Path $cfg.GameDir 'Wow-64.exe'
- if(-not (Test-Path -LiteralPath $exe -PathType Leaf)){$exe=Join-Path $cfg.GameDir 'Wow.exe'}
- Start-Process -FilePath $exe -WorkingDirectory $cfg.GameDir
- Set-Status 'Game launched.' 100
-}
-function Show-Options {
-    # Public options deliberately expose only the user's local game folder.
-    # Server routing, website and update endpoints are managed by the release configuration.
-    $xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="DawnForge Pandaria - Options" Width="720" Height="222" Background="#10271F" Foreground="#FFF0D8A7" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
- <Grid Margin="22">
-  <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <TextBlock Grid.Row="0" Text="Game folder" VerticalAlignment="Center" FontSize="16"/>
-  <TextBox Grid.Row="0" Name="Game" Margin="135,9,116,9" VerticalContentAlignment="Center" FontSize="14" Background="#18392D" Foreground="White" BorderBrush="#A88A4E"/>
-  <Button Grid.Row="0" Name="Browse" Content="BROWSE" Width="104" Height="39" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#285443" BorderBrush="#A88A4E" Foreground="White" Cursor="Hand"/>
-  <TextBlock Grid.Row="1" Text="Choose the folder containing your existing WoW Pandaria game." FontSize="13" Foreground="#B8C6D5" VerticalAlignment="Top" Margin="0,8,0,0"/>
-  <Button Grid.Row="1" Name="Save" Content="SAVE SETTINGS" Height="40" Width="180" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#285443" BorderBrush="#A88A4E" Foreground="White" Cursor="Hand"/>
- </Grid>
-</Window>
-'@
-    $o=[System.Windows.Markup.XamlReader]::Parse($xaml);$o.Owner=$window
-    $game=$o.FindName('Game')
-    $game.Text=[string]$cfg.GameDir
-    $o.FindName('Browse').Add_Click({
-        $picker=New-Object Windows.Forms.FolderBrowserDialog
-        $picker.Description='Select your existing WoW Pandaria game folder'
-        if($game.Text -and (Test-Path -LiteralPath $game.Text -PathType Container)){$picker.SelectedPath=$game.Text}
-        try {
-            if($picker.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK){$game.Text=$picker.SelectedPath}
-        } finally {$picker.Dispose()}
-    })
-    $o.FindName('Save').Add_Click({
-        $chosen=$game.Text.Trim()
-        if($chosen -and -not (Test-Path -LiteralPath $chosen -PathType Container)){
-            Err 'The selected game folder does not exist.'
-            return
-        }
-        if((Split-Path -Leaf $chosen) -eq '_pandaria_' -and (Test-Path -LiteralPath (Join-Path $chosen 'Wow.exe'))) { $chosen=Split-Path -Parent $chosen }
-        $cfg.GameDir=$chosen
-        Save-Settings
-        $o.DialogResult=$true
-        $o.Close()
-    })
-    $o.ShowDialog() | Out-Null
-    Check-Server
-    Refresh-PlayState
-}
-$xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1229" Height="819" Background="#10251D" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen">
-<Viewbox Stretch="Uniform"><Canvas Width="1536" Height="1024">
-<Image x:Name="Art" Width="1536" Height="1024" Stretch="Fill"/>
-<Button x:Name="Home" Canvas.Left="53" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Website" Canvas.Left="343" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Downloads" Canvas.Left="633" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Updates" Canvas.Left="923" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Options" Canvas.Left="1213" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Close" Canvas.Left="1463" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="202" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FFE4B769" FontSize="24" TextWrapping="Wrap" Text="AUTH / WORLD: UNKNOWN"/><TextBlock x:Name="PlayerCount" Foreground="White" FontSize="24" Margin="0,25,0,20" Text="Total online: unknown"/><TextBlock Foreground="White" FontSize="23" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
-<Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="23" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
-<Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Background="#FF124A0A" BorderBrush="#FFD2AA61" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="48" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
-</Canvas></Viewbox></Window>
-'@
-$window=[System.Windows.Markup.XamlReader]::Parse($xaml)
-$Art=$window.FindName('Art');$StatusText=$window.FindName('Status');$Progress=$window.FindName('Progress');$ServerTitle=$window.FindName('ServerTitle')
-$img=Join-Path $AppDirectory 'artwork.png'
-if(Test-Path -LiteralPath $img){
-    $bitmap=New-Object System.Windows.Media.Imaging.BitmapImage
-    $bitmap.BeginInit();$bitmap.UriSource=[Uri]::new($img);$bitmap.CacheOption=[System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad;$bitmap.EndInit();$bitmap.Freeze()
-    $Art.Source=$bitmap
-    $window.FindName('WelcomeArt').Source=$bitmap
-}
-$window.FindName('Discord').Add_Click({Start-Process 'https://discord.gg/n3ESj4phuz'})
-$window.FindName('Changelog').Add_Click({Start-Process 'https://dawnforge.eu/pandaria/changelog'})
-$window.FindName('Close').Add_Click({$window.Close()})
-$window.FindName('Minimize').Add_Click({$window.WindowState=[System.Windows.WindowState]::Minimized})
-$window.FindName('Maximize').Add_Click({if($window.WindowState -eq 'Maximized'){$window.WindowState='Normal'}else{$window.WindowState='Maximized'}})
-$window.Add_MouseLeftButtonDown({if([System.Windows.Input.Mouse]::GetPosition($window).Y -lt 48 -and $_.ChangedButton -eq [System.Windows.Input.MouseButton]::Left){$window.DragMove()}})
-$window.FindName('Home').Add_Click({Check-Server;Set-Status 'Ready. Download or update your game.' 0})
-$window.FindName('Website').Add_Click({if(Valid-Https $cfg.SiteUrl){Start-Process ([string]$cfg.SiteUrl)}else{Err 'Website URL is invalid.'}})
-$window.FindName('Options').Add_Click({try{Show-Options}catch{Err $_.Exception.Message}})
-$window.FindName('Downloads').Add_Click({try{Sync-Files}catch{Set-Status 'Download or repair failed.' 0;Err $_.Exception.Message}})
-$window.FindName('Updates').Add_Click({try{if(-not (Update-Launcher)){Sync-Files}}catch{Set-Status 'Update check failed.' 0;Err $_.Exception.Message}})
-$window.FindName('Play').Add_Click({try{Play-Game}catch{Err $_.Exception.Message}})
-$statusTimer=New-Object System.Windows.Threading.DispatcherTimer
-$statusTimer.Interval=[TimeSpan]::FromSeconds(30)
-$statusTimer.Add_Tick({Check-Server})
-$window.Add_ContentRendered({Check-Server;Refresh-PlayState;$statusTimer.Start()})
-$window.Add_Closed({$statusTimer.Stop()})
-$window.ShowDialog() | Out-Null){$window.FindName('PlayerCount').Text="Total online: $($r.online_players)"}
+ if($null -ne $r.online_players){$window.FindName('PlayerCount').Text="Total online: $($r.online_players)"}
  }catch{}
 }
 function Update-Launcher {
     try {$manifest=Get-Manifest} catch {return $false}
     $remote=$manifest.launcher
     if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
-    $current=[Version]'0.1.0';$latest=[Version]([string]$remote.version)
+    $current=[Version]'0.1.1';$latest=[Version]([string]$remote.version)
     if($latest -le $current){return $false}
     $res=[System.Windows.MessageBox]::Show("A newer launcher ($latest) is available. Install verified update now?",'Launcher update',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
     if($res -ne 'Yes'){return $true}
@@ -413,33 +301,25 @@ function Show-Options {
     Refresh-PlayState
 }
 $xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1229" Height="819" MinWidth="900" MinHeight="590" Background="#060C16" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen" ShowInTaskbar="True">
- <Grid>
- <Viewbox Stretch="Uniform" StretchDirection="Both"><Canvas Width="1536" Height="1024" Background="#10251D">
- <Image x:Name="Art" Width="1536" Height="1024" Canvas.Left="0" Canvas.Top="0" Stretch="Fill"/>
- <Border Canvas.Left="1046" Canvas.Top="501" Width="465" Height="264" BorderBrush="#A88A4E" BorderThickness="2" CornerRadius="9" Background="#FF10271F">
-  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE PANDARIA" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="25" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock x:Name="PlayerCount" Text="Total online: unknown" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
- </Border>
- <Border Canvas.Left="35" Canvas.Top="768" Width="998" Height="135" Background="#FF10271F" CornerRadius="8" BorderBrush="#806A4B" BorderThickness="2">
-  <Grid Margin="24,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions><TextBlock x:Name="Status" Text="Choose DOWNLOADS to install DawnForge Pandaria." Foreground="#FFEBD3AA" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap"/><ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" Height="18" Background="#FF0A1320" Foreground="#FF40D36D" Value="0" /></Grid>
- </Border>
- <Button x:Name="Home" Canvas.Left="53" Canvas.Top="421" Width="298" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Website" Canvas.Left="358" Canvas.Top="421" Width="280" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Downloads" Canvas.Left="649" Canvas.Top="421" Width="276" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Updates" Canvas.Left="929" Canvas.Top="421" Width="279" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Options" Canvas.Left="1214" Canvas.Top="421" Width="280" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Play" Canvas.Left="1065" Canvas.Top="773" Width="434" Height="125" Background="#FF80632F" BorderBrush="#FFD2AA61" BorderThickness="2" Foreground="#FFFFE7B7" FontSize="41" FontFamily="Georgia" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
- <Button x:Name="Close" Canvas.Left="1482" Canvas.Top="0" Width="54" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Minimize" Canvas.Left="1355" Canvas.Top="0" Width="55" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Maximize" Canvas.Left="1422" Canvas.Top="0" Width="55" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- 
- </Canvas></Viewbox>
- </Grid>
-</Window>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1229" Height="819" Background="#10251D" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen">
+<Viewbox Stretch="Uniform"><Canvas Width="1536" Height="1024">
+<Image x:Name="Art" Width="1536" Height="1024" Stretch="Fill"/>
+<Button x:Name="Home" Canvas.Left="53" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Website" Canvas.Left="343" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Downloads" Canvas.Left="633" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Updates" Canvas.Left="923" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Options" Canvas.Left="1213" Canvas.Top="360" Width="280" Height="75" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Close" Canvas.Left="1463" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
+<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="202" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FFE4B769" FontSize="24" TextWrapping="Wrap" Text="AUTH / WORLD: UNKNOWN"/><TextBlock x:Name="PlayerCount" Foreground="White" FontSize="24" Margin="0,25,0,20" Text="Total online: unknown"/><TextBlock Foreground="White" FontSize="23" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
+<Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="23" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
+<Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Background="#FF124A0A" BorderBrush="#FFD2AA61" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="48" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
+</Canvas></Viewbox></Window>
 '@
 $window=[System.Windows.Markup.XamlReader]::Parse($xaml)
 $Art=$window.FindName('Art');$StatusText=$window.FindName('Status');$Progress=$window.FindName('Progress');$ServerTitle=$window.FindName('ServerTitle')
-$img=Join-Path $AppDirectory 'artwork.jpg'
+$img=Join-Path $AppDirectory 'artwork.png'
 if(Test-Path -LiteralPath $img){
     $bitmap=New-Object System.Windows.Media.Imaging.BitmapImage
     $bitmap.BeginInit();$bitmap.UriSource=[Uri]::new($img);$bitmap.CacheOption=[System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad;$bitmap.EndInit();$bitmap.Freeze()
@@ -449,11 +329,15 @@ $window.FindName('Close').Add_Click({$window.Close()})
 $window.FindName('Minimize').Add_Click({$window.WindowState=[System.Windows.WindowState]::Minimized})
 $window.FindName('Maximize').Add_Click({if($window.WindowState -eq 'Maximized'){$window.WindowState='Normal'}else{$window.WindowState='Maximized'}})
 $window.Add_MouseLeftButtonDown({if([System.Windows.Input.Mouse]::GetPosition($window).Y -lt 48 -and $_.ChangedButton -eq [System.Windows.Input.MouseButton]::Left){$window.DragMove()}})
-$window.FindName('Home').Add_Click({Check-Server;Set-Status 'Ready. Choose your existing client in Options, then check updates.' 0})
+$window.FindName('Home').Add_Click({Check-Server;Set-Status 'Ready. Download or update your game.' 0})
 $window.FindName('Website').Add_Click({if(Valid-Https $cfg.SiteUrl){Start-Process ([string]$cfg.SiteUrl)}else{Err 'Website URL is invalid.'}})
 $window.FindName('Options').Add_Click({try{Show-Options}catch{Err $_.Exception.Message}})
 $window.FindName('Downloads').Add_Click({try{Sync-Files}catch{Set-Status 'Download or repair failed.' 0;Err $_.Exception.Message}})
 $window.FindName('Updates').Add_Click({try{if(-not (Update-Launcher)){Sync-Files}}catch{Set-Status 'Update check failed.' 0;Err $_.Exception.Message}})
 $window.FindName('Play').Add_Click({try{Play-Game}catch{Err $_.Exception.Message}})
-$window.Add_ContentRendered({Check-Server;Refresh-PlayState})
+$statusTimer=New-Object System.Windows.Threading.DispatcherTimer
+$statusTimer.Interval=[TimeSpan]::FromSeconds(30)
+$statusTimer.Add_Tick({Check-Server})
+$window.Add_ContentRendered({Check-Server;Refresh-PlayState;$statusTimer.Start()})
+$window.Add_Closed({$statusTimer.Stop()})
 $window.ShowDialog() | Out-Null
