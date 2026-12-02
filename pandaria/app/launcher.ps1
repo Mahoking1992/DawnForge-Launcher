@@ -205,6 +205,7 @@ function Sync-Files([bool]$repair=$false) {
 }
 function Check-Server {
  $ServerTitle.Text='AUTH / WORLD: UNKNOWN'
+ $ServerTitle.Foreground=[System.Windows.Media.Brushes]::Goldenrod
  $window.FindName('PlayerCount').Text='Total online: unknown'
  try {
  $r=Invoke-RestMethod -Uri 'https://77.216.169.219/api/status' -TimeoutSec 5
@@ -212,6 +213,7 @@ function Check-Server {
  $a=if($r.auth){'ONLINE'}else{'OFFLINE'}
  $w=if($r.world){'ONLINE'}else{'OFFLINE'}
  $ServerTitle.Text="AUTH: $a | WORLD: $w"
+ $ServerTitle.Foreground=if($r.auth -and $r.world){[System.Windows.Media.Brushes]::LawnGreen}else{[System.Windows.Media.Brushes]::Tomato}
  }
  if($null -ne $r.online_players){$window.FindName('PlayerCount').Text="Total online: $($r.online_players)"}
  }catch{}
@@ -312,9 +314,9 @@ $xaml=@'
 <Button x:Name="Close" Canvas.Left="1463" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="202" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FFE4B769" FontSize="24" TextWrapping="Wrap" Text="AUTH / WORLD: UNKNOWN"/><TextBlock x:Name="PlayerCount" Foreground="White" FontSize="24" Margin="0,25,0,20" Text="Total online: unknown"/><TextBlock Foreground="White" FontSize="23" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
+<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="218" Background="#FF08241B"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FF55E83D" FontSize="23" FontWeight="Bold" TextWrapping="Wrap" Text="Checking server..."/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock x:Name="PlayerCount" Foreground="#FFFFE7B7" FontSize="23" Text="Total online: unknown"/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock Foreground="#FFDAE9DB" FontSize="21" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
 <Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="23" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
-<Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Background="#FF124A0A" BorderBrush="#FFD2AA61" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="48" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
+<Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="43" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" BorderBrush="#FFE6C46D" BorderThickness="2"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF397B12" Offset="0"/><GradientStop Color="#FF164A05" Offset="0.5"/><GradientStop Color="#FF0B2B08" Offset="1"/></LinearGradientBrush></Border.Background><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template></Button>
 </Canvas></Viewbox></Window>
 '@
 $window=[System.Windows.Markup.XamlReader]::Parse($xaml)
