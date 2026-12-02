@@ -1,0 +1,32 @@
+name: Pandaria launcher release
+on:
+  push:
+    branches: [pandaria-launcher]
+    paths: ['pandaria/**', '.github/workflows/pandaria-release.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache: false
+      - shell: pwsh
+        run: |
+          cd pandaria/app
+          $tokens=$null; $errors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/launcher.ps1",[ref]$tokens,[ref]$errors) | Out-Null
+          if($errors.Count){throw ($errors | Out-String)}
+          go build -trimpath -ldflags '-s -w -H windowsgui' -o DawnForgePandariaLauncher.exe main.go
+          if($LASTEXITCODE){throw 'Build failed'}
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view pandaria-preview --repo $env:GITHUB_REPOSITORY
+          if($LASTEXITCODE){gh release create pandaria-preview --target $env:GITHUB_SHA --title "DawnForge Pandaria Launcher" --notes "Windows launcher; gameplay verification pending." --prerelease}
+          gh release upload pandaria-preview pandaria/app/DawnForgePandariaLauncher.exe --clobber
+          if($LASTEXITCODE){throw 'Release upload failed'}
