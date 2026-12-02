@@ -280,32 +280,22 @@ function Show-Options {
     Refresh-PlayState
 }
 $xaml=@'
-<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1229" Height="819" MinWidth="900" MinHeight="590" Background="#060C16" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen" ShowInTaskbar="True">
- <Grid>
- <Viewbox Stretch="Uniform" StretchDirection="Both"><Canvas Width="1536" Height="1024" Background="#10251D">
- <Image x:Name="Art" Width="1536" Height="1024" Canvas.Left="0" Canvas.Top="0" Stretch="Fill"/>
- <TextBlock Canvas.Left="65" Canvas.Top="90" Text="DAWNFORGE" FontFamily="Georgia" FontSize="64" Foreground="#FFE4B769"/>
- <TextBlock Canvas.Left="65" Canvas.Top="165" Text="PANDARIA" FontFamily="Georgia" FontSize="108" Foreground="#FFFFD98A"/>
- <TextBlock Canvas.Left="70" Canvas.Top="300" Text="MISTS OF PANDARIA  •  5.4.8  •  BUILD 18414" FontSize="25" Foreground="#FFD2E7D1"/>
- <Border Canvas.Left="1046" Canvas.Top="501" Width="465" Height="264" BorderBrush="#A88A4E" BorderThickness="2" CornerRadius="9" Background="#FF10271F">
-  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE FOREVER" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="19" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock x:Name="PlayerCount" Text="Players online: unknown" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
- </Border>
- <Border Canvas.Left="35" Canvas.Top="768" Width="998" Height="135" Background="#FF10271F" CornerRadius="8" BorderBrush="#806A4B" BorderThickness="2">
-  <Grid Margin="24,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions><TextBlock x:Name="Status" Text="Select your existing WoW Pandaria game folder in Options." Foreground="#FFEBD3AA" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap"/><ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" Height="18" Background="#FF0A1320" Foreground="#FF40D36D" Value="0" /></Grid>
- </Border>
- <Button x:Name="Home" Content="HOME" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="53" Canvas.Top="421" Width="298" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Website" Content="WEBSITE" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="358" Canvas.Top="421" Width="280" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Downloads" Content="DOWNLOADS" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="649" Canvas.Top="421" Width="276" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Updates" Content="UPDATES" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="929" Canvas.Top="421" Width="279" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Options" Content="OPTIONS" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="1214" Canvas.Top="421" Width="280" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Play" Canvas.Left="1065" Canvas.Top="773" Width="434" Height="125" Background="#FF80632F" BorderBrush="#FFD2AA61" BorderThickness="2" Foreground="#FFFFE7B7" FontSize="41" FontFamily="Georgia" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
- <Button x:Name="Close" Content="×" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="1482" Canvas.Top="0" Width="54" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Minimize" Content="−" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="1355" Canvas.Top="0" Width="55" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- <Button x:Name="Maximize" Content="□" Foreground="#FFE4B769" FontSize="24" FontWeight="Bold" Canvas.Left="1422" Canvas.Top="0" Width="55" Height="50" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
- 
- </Canvas></Viewbox>
- </Grid>
-</Window>
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1280" Height="720" MinWidth="900" MinHeight="520" Background="#071B14" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen">
+<Viewbox Stretch="Uniform"><Canvas Width="1600" Height="900" Background="#071B14">
+<Canvas.Resources><Style TargetType="Button"><Setter Property="Background" Value="#E0123024"/><Setter Property="Foreground" Value="#FFE4B769"/><Setter Property="BorderBrush" Value="#B89953"/><Setter Property="BorderThickness" Value="1"/><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Cursor" Value="Hand"/></Style></Canvas.Resources>
+<Image x:Name="Art" Width="1600" Height="340" Stretch="UniformToFill"/>
+<Border Width="1600" Height="340"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#20000000" Offset="0"/><GradientStop Color="#D0071B14" Offset="1"/></LinearGradientBrush></Border.Background></Border>
+<StackPanel Canvas.Left="450" Canvas.Top="45" Width="790"><TextBlock Text="DAWNFORGE" FontFamily="Georgia" FontSize="72" FontWeight="Bold" Foreground="#FFE4B769" TextAlignment="Center"/><TextBlock Text="PANDARIA" FontFamily="Georgia" FontSize="64" Foreground="#FFFFD98A" TextAlignment="Center"/><TextBlock Text="WORLD OF WARCRAFT · MISTS OF PANDARIA 5.4.8" FontSize="23" Foreground="#FFEAD7AA" TextAlignment="Center"/></StackPanel>
+<Border Canvas.Left="1260" Canvas.Top="105" Width="320" Height="225" CornerRadius="12" Background="#EF071B14" BorderBrush="#B89953" BorderThickness="2"><StackPanel Margin="20"><TextBlock Text="REALM STATUS" FontSize="20" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="AUTH / WORLD: UNKNOWN" TextWrapping="Wrap" FontSize="21" Foreground="#BBD8BE" Margin="0,18,0,15"/><TextBlock x:Name="PlayerCount" Text="Players online: unknown" TextWrapping="Wrap" FontSize="22" Foreground="#FFE4B769"/></StackPanel></Border>
+<Button x:Name="Minimize" Canvas.Left="1440" Canvas.Top="8" Width="48" Height="42" Content="−"/><Button x:Name="Maximize" Canvas.Left="1490" Canvas.Top="8" Width="48" Height="42" Content="□"/><Button x:Name="Close" Canvas.Left="1540" Canvas.Top="8" Width="48" Height="42" Content="×"/>
+<Button x:Name="Home" Canvas.Left="130" Canvas.Top="340" Width="268" Height="62" Content="HOME"/><Button x:Name="Website" Canvas.Left="398" Canvas.Top="340" Width="268" Height="62" Content="WEBSITE"/><Button x:Name="Downloads" Canvas.Left="666" Canvas.Top="340" Width="268" Height="62" Content="DOWNLOADS"/><Button x:Name="Updates" Canvas.Left="934" Canvas.Top="340" Width="268" Height="62" Content="UPDATES"/><Button x:Name="Options" Canvas.Left="1202" Canvas.Top="340" Width="268" Height="62" Content="OPTIONS"/>
+<Border Canvas.Left="20" Canvas.Top="420" Width="865" Height="270" CornerRadius="12" BorderBrush="#B89953" BorderThickness="2" Background="#173B2A"><Grid><Image x:Name="WelcomeArt" Stretch="UniformToFill" Opacity=".45"/><StackPanel VerticalAlignment="Center"><TextBlock Text="WELCOME TO" FontFamily="Georgia" FontSize="30" Foreground="#E7D5A5" TextAlignment="Center"/><TextBlock Text="DAWNFORGE PANDARIA" FontFamily="Georgia" FontSize="43" Foreground="#FFE4B769" TextAlignment="Center"/><TextBlock Text="A NEW CHAPTER IN THE MISTS" FontSize="21" Foreground="#E7D5A5" TextAlignment="Center" Margin="0,18,0,0"/></StackPanel></Grid></Border>
+<Border Canvas.Left="900" Canvas.Top="420" Width="680" Height="270" CornerRadius="12" BorderBrush="#B89953" BorderThickness="2" Background="#0D261D"><StackPanel Margin="24"><TextBlock Text="NEWS &amp; UPDATES" FontSize="24" FontWeight="Bold" Foreground="#FFE4B769"/><TextBlock Text="Pandaria development" FontSize="23" Foreground="#F5E9CE" Margin="0,22,0,4"/><TextBlock Text="Realm integration and Windows client testing in progress." TextWrapping="Wrap" FontSize="19" Foreground="#B6C8B8"/><TextBlock Text="Client 5.4.8 · Build 18414" FontSize="22" Foreground="#F5E9CE" Margin="0,22,0,4"/><TextBlock Text="Check the website for the latest announcements." FontSize="19" Foreground="#B6C8B8"/></StackPanel></Border>
+<StackPanel Canvas.Left="35" Canvas.Top="720" Width="1110"><TextBlock x:Name="Status" Text="Select your game folder in Options." TextWrapping="Wrap" FontSize="23" Foreground="#F5E9CE"/><TextBlock Text="World of Warcraft: Mists of Pandaria · Build 18414" FontSize="17" Foreground="#B6C8B8" Margin="0,6,0,10"/><ProgressBar x:Name="Progress" Height="20" Maximum="100" Background="#203D2C" Foreground="#52C96A"/></StackPanel>
+<Button x:Name="Play" Canvas.Left="1170" Canvas.Top="710" Width="400" Height="108" Content="PLAY" FontFamily="Georgia" FontSize="46" BorderThickness="3"><Button.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#326F25" Offset="0"/><GradientStop Color="#0B2915" Offset=".55"/><GradientStop Color="#477D23" Offset="1"/></LinearGradientBrush></Button.Background></Button>
+<TextBlock Canvas.Left="35" Canvas.Top="855" Text="DawnForge Pandaria Launcher · v0.1.0" Foreground="#B6C8B8" FontSize="17"/>
+<Button x:Name="Discord" Canvas.Left="1240" Canvas.Top="845" Width="150" Height="40" Content="DISCORD" FontSize="17"/><Button x:Name="Changelog" Canvas.Left="1400" Canvas.Top="845" Width="170" Height="40" Content="CHANGELOG" FontSize="17"/>
+</Canvas></Viewbox></Window>
 '@
 $window=[System.Windows.Markup.XamlReader]::Parse($xaml)
 $Art=$window.FindName('Art');$StatusText=$window.FindName('Status');$Progress=$window.FindName('Progress');$ServerTitle=$window.FindName('ServerTitle')
@@ -314,7 +304,10 @@ if(Test-Path -LiteralPath $img){
     $bitmap=New-Object System.Windows.Media.Imaging.BitmapImage
     $bitmap.BeginInit();$bitmap.UriSource=[Uri]::new($img);$bitmap.CacheOption=[System.Windows.Media.Imaging.BitmapCacheOption]::OnLoad;$bitmap.EndInit();$bitmap.Freeze()
     $Art.Source=$bitmap
+    $window.FindName('WelcomeArt').Source=$bitmap
 }
+$window.FindName('Discord').Add_Click({Start-Process 'https://discord.gg/n3ESj4phuz'})
+$window.FindName('Changelog').Add_Click({Start-Process 'https://dawnforge.eu/pandaria/changelog'})
 $window.FindName('Close').Add_Click({$window.Close()})
 $window.FindName('Minimize').Add_Click({$window.WindowState=[System.Windows.WindowState]::Minimized})
 $window.FindName('Maximize').Add_Click({if($window.WindowState -eq 'Maximized'){$window.WindowState='Normal'}else{$window.WindowState='Maximized'}})
