@@ -6,7 +6,7 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,Microsoft.VisualBasic,System.IO.Compression,System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $settingsFile=Join-Path $AppDirectory 'settings.json'
-$defaultManifest='https://raw.githubusercontent.com/Mahoking1992/DawnForge-Launcher/pandaria-launcher/pandaria/update-manifest.json'
+$defaultManifest='https://77.216.169.219/launcher-update.json'
 $defaultClientManifest='https://77.216.169.219/client/manifest.json'
 $defaults=@{
     SiteUrl='https://dawnforge.eu/pandaria'
@@ -205,7 +205,7 @@ function Sync-Files([bool]$repair=$false) {
 }
 function Check-Server {
  $ServerTitle.Text='AUTH / WORLD: UNKNOWN'
- $window.FindName('PlayerCount').Text='Players online: unknown'
+ $window.FindName('PlayerCount').Text='Total online: unknown'
  try {
  $r=Invoke-RestMethod -Uri 'https://77.216.169.219/api/status' -TimeoutSec 5
  if($r.auth -is [bool] -and $r.world -is [bool]){
@@ -213,7 +213,7 @@ function Check-Server {
  $w=if($r.world){'ONLINE'}else{'OFFLINE'}
  $ServerTitle.Text="AUTH: $a | WORLD: $w"
  }
- if($null -ne $r.human_players -and "$($r.human_players)" -match '^\d+function Update-Launcher {
+ if($null -ne $r.online_players -and "$($r.online_players)" -match '^\d+function Update-Launcher {
  $manifest=Get-Manifest
  $remote=$manifest.launcher
  if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
@@ -294,7 +294,7 @@ $xaml=@'
 <Button x:Name="Close" Canvas.Left="1463" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="202" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FFE4B769" FontSize="24" TextWrapping="Wrap" Text="AUTH / WORLD: UNKNOWN"/><TextBlock x:Name="PlayerCount" Foreground="White" FontSize="24" Margin="0,25,0,20" Text="Players online: unknown"/><TextBlock Foreground="White" FontSize="23" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
+<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="202" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FFE4B769" FontSize="24" TextWrapping="Wrap" Text="AUTH / WORLD: UNKNOWN"/><TextBlock x:Name="PlayerCount" Foreground="White" FontSize="24" Margin="0,25,0,20" Text="Total online: unknown"/><TextBlock Foreground="White" FontSize="23" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
 <Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="23" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
 <Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Background="#FF124A0A" BorderBrush="#FFD2AA61" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="48" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"/>
 </Canvas></Viewbox></Window>
@@ -320,8 +320,12 @@ $window.FindName('Options').Add_Click({try{Show-Options}catch{Err $_.Exception.M
 $window.FindName('Downloads').Add_Click({try{Sync-Files}catch{Set-Status 'Download or repair failed.' 0;Err $_.Exception.Message}})
 $window.FindName('Updates').Add_Click({try{if(-not (Update-Launcher)){Sync-Files}}catch{Set-Status 'Update check failed.' 0;Err $_.Exception.Message}})
 $window.FindName('Play').Add_Click({try{Play-Game}catch{Err $_.Exception.Message}})
-$window.Add_ContentRendered({Check-Server;Refresh-PlayState})
-$window.ShowDialog() | Out-Null){$window.FindName('PlayerCount').Text="Players online: $($r.human_players)"}
+$statusTimer=New-Object System.Windows.Threading.DispatcherTimer
+$statusTimer.Interval=[TimeSpan]::FromSeconds(30)
+$statusTimer.Add_Tick({Check-Server})
+$window.Add_ContentRendered({Check-Server;Refresh-PlayState;$statusTimer.Start()})
+$window.Add_Closed({$statusTimer.Stop()})
+$window.ShowDialog() | Out-Null){$window.FindName('PlayerCount').Text="Total online: $($r.online_players)"}
  }catch{}
 }
 function Update-Launcher {
@@ -414,7 +418,7 @@ $xaml=@'
  <Viewbox Stretch="Uniform" StretchDirection="Both"><Canvas Width="1536" Height="1024" Background="#10251D">
  <Image x:Name="Art" Width="1536" Height="1024" Canvas.Left="0" Canvas.Top="0" Stretch="Fill"/>
  <Border Canvas.Left="1046" Canvas.Top="501" Width="465" Height="264" BorderBrush="#A88A4E" BorderThickness="2" CornerRadius="9" Background="#FF10271F">
-  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE PANDARIA" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="25" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock x:Name="PlayerCount" Text="Players online: unknown" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
+  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE PANDARIA" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="25" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock x:Name="PlayerCount" Text="Total online: unknown" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
  </Border>
  <Border Canvas.Left="35" Canvas.Top="768" Width="998" Height="135" Background="#FF10271F" CornerRadius="8" BorderBrush="#806A4B" BorderThickness="2">
   <Grid Margin="24,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions><TextBlock x:Name="Status" Text="Choose DOWNLOADS to install DawnForge Pandaria." Foreground="#FFEBD3AA" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap"/><ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" Height="18" Background="#FF0A1320" Foreground="#FF40D36D" Value="0" /></Grid>
