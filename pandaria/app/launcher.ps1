@@ -235,7 +235,10 @@ function Refresh-PlayState {
 function Play-Game {
  if(-not (Ensure-GameFolder)){return}
  if(-not (Client-Installed)){Sync-Files; if(-not (Client-Installed)){return}}
- Err 'Realm connection is not yet verified. PLAY will be enabled after Windows login testing.'
+ $exe=Join-Path $cfg.GameDir 'Wow-64.exe'
+ if(-not (Test-Path -LiteralPath $exe -PathType Leaf)){$exe=Join-Path $cfg.GameDir 'Wow.exe'}
+ Start-Process -FilePath $exe -WorkingDirectory $cfg.GameDir
+ Set-Status 'Game launched.' 100
 }
 function Show-Options {
     # Public options deliberately expose only the user's local game folder.
