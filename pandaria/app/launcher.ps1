@@ -117,7 +117,7 @@ function Start-Worker([string]$Operation, [bool]$Quiet = $false) {
         . $Core
         switch ($Operation) {
             'status' { Read-Endpoint 'api/status' }
-            'client' { Sync-Client $GameDir $Queue }
+            'client' { Sync-Client $GameDir $Queue $LauncherExe }
             'update' {
                 $update = Get-LauncherUpdate
                 if ($update) {
@@ -237,6 +237,7 @@ $window.FindName('Play').Add_Click({
     try {
         $exe = Get-ClientExe
         if ($exe) {
+            Set-PandariaRealmlist $script:gameDir
             Start-Process -FilePath $exe -WorkingDirectory $script:gameDir
             Set-Notice 'Game launched.'
         } else { Start-ClientSync }

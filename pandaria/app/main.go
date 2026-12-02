@@ -18,6 +18,15 @@ import (
 var assets embed.FS
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == "--install-archive" {
+		dir := os.Args[2]
+		if err := installArchive(dir); err != nil {
+			_ = os.WriteFile(filepath.Join(dir, ".pandaria-install-error"), []byte(err.Error()), 0600)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
+
 	base := os.Getenv("LOCALAPPDATA")
 	if base == "" {
 		return

@@ -1,7 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $script:origin = 'https://77.216.169.219'
-$script:launcherVersion = [version]'0.1.5'
+$script:launcherVersion = [version]'0.1.7'
 $script:pendingFile = '.dawnforge-pandaria-download-pending'
 
 function Open-Response([string]$Url, [int64]$Offset = 0, [bool]$AllowReleaseRedirect = $false) {
@@ -161,7 +161,114 @@ function Fetch-VerifiedFile($Url, [string]$Sha, [string]$Target, [int64]$Size, [
     }
 }
 
-function Sync-Client([string]$GameDir, $Queue) {
+
+function Set-PandariaRealmlist([string]$GameDir) {
+    foreach ($relative in @(
+        'WTF/Config.wtf',
+        'WTF/RunOnce.wtf',
+        'Data/enUS/realmlist.wtf'
+    )) {
+        $path = Safe-Target $GameDir $relative
+        [void][IO.Directory]::CreateDirectory(
+            (Split-Path -Parent $path)
+        )
+
+        $lines = @()
+        if ([IO.File]::Exists($path)) {
+            $lines = @(
+                [IO.File]::ReadAllLines($path) |
+                Where-Object {
+                    $_ -notmatch '^\s*SET\s+realmlist\s+'
+                }
+            )
+        }
+
+        $lines += 'SET realmlist "77.216.169.219"'
+
+        [IO.File]::WriteAllLines(
+            $path,
+            [string[]]$lines,
+            [Text.UTF8Encoding]::new($false)
+        )
+    }
+}
+
+function Sync-Client([string]$GameDir, $Queue, [string]$LauncherExe) {
+    $data = Join-Path $GameDir 'Data'
+    $archive = Join-Path $GameDir '.pandaria-client.zip'
+    $zipPending = Join-Path $GameDir '.pandaria-archive-pending'
+
+    if (-not (Test-Path -LiteralPath $data) -or
+        (Test-Path -LiteralPath $zipPending) -or
+        (Test-Path -LiteralPath $archive)) {
+
+        Assert-RegularPath $GameDir
+        Assert-RegularPath $zipPending
+
+        $pending = Join-Path $GameDir $script:pendingFile
+        Assert-RegularPath $pending
+        [IO.File]::WriteAllText($pending, 'Installation pending')
+        [IO.File]::WriteAllText($zipPending, 'ZIP installation pending')
+
+        Publish-Progress $Queue 'Starting parallel ZIP download...'
+
+        $errorFile = Join-Path $GameDir '.pandaria-install-error'
+        Remove-Item -LiteralPath $errorFile -Force -ErrorAction SilentlyContinue
+
+        $process = Start-Process -FilePath $LauncherExe `
+            -ArgumentList ('--install-archive "' + $GameDir + '"') `
+            -PassThru -WindowStyle Hidden
+
+        [int64]$total = 23963441085
+        [int64]$previous = 0
+        $last = Get-Date
+
+        while (-not $process.HasExited) {
+            [int64]$done = 0
+
+            Get-ChildItem -LiteralPath $GameDir -Force -File |
+                Where-Object { $_.Name -match '^\.pandaria-[0-9a-f]{64}\.part[0-7]$' } |
+                ForEach-Object { $done += $_.Length }
+
+            $now = Get-Date
+            $elapsed = ($now - $last).TotalSeconds
+            $speed = 0
+
+            if ($elapsed -gt 0 -and $done -ge $previous) {
+                $speed = ($done - $previous) / $elapsed
+            }
+
+            if (Test-Path -LiteralPath $archive) {
+                Publish-Progress $Queue 'Verifying or extracting ZIP...' $total $total
+            } else {
+                Publish-Progress $Queue 'Downloading with 8 connections...' $done $total $speed
+            }
+
+            $previous = $done
+            $last = $now
+
+            Start-Sleep -Seconds 1
+            $process.Refresh()
+        }
+
+        $process.WaitForExit()
+
+        if ($process.ExitCode -ne 0) {
+            if (Test-Path -LiteralPath $errorFile) {
+                throw ([IO.File]::ReadAllText($errorFile))
+            }
+            throw 'ZIP installation failed. Retry to resume.'
+        }
+
+        Set-PandariaRealmlist $GameDir
+
+        [IO.File]::Delete($zipPending)
+        [IO.File]::Delete($pending)
+
+        Publish-Progress $Queue 'Installation complete. Ready to play.' $total $total
+        return
+    }
+
     $manifest = Read-Endpoint 'client/manifest.json'
     if ($manifest.schemaVersion -ne 1 -or $manifest.build -ne 18414) { throw 'Unsupported Pandaria client manifest.' }
     $files = @($manifest.files)
@@ -184,9 +291,16 @@ function Sync-Client([string]$GameDir, $Queue) {
     foreach ($file in $files) {
         $target = Safe-Target $GameDir $file.path
         Publish-Progress $Queue "Checking $($file.path)" $done $total
+        if ($file.path -notin @(
+            'WTF/Config.wtf',
+            'WTF/RunOnce.wtf',
+            'Data/enUS/realmlist.wtf'
+        )) {
         Fetch-VerifiedFile $file.url $file.sha256 $target $file.size 80GB $Queue $file.path $done $total
+        }
         $done += [int64]$file.size
     }
+    Set-PandariaRealmlist $GameDir
     [IO.File]::Delete($pending)
     Publish-Progress $Queue 'Client files verified and ready to play.' $done $total
 }
