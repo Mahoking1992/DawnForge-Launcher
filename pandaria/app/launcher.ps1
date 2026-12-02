@@ -170,7 +170,7 @@ function Fetch-VerifiedFile([string]$url,[string]$sha,[string]$target,[Int64]$ma
 function Ensure-GameFolder {
     if($cfg.GameDir -and (Test-Path -LiteralPath $cfg.GameDir -PathType Container)){return $true}
     $dialog=New-Object Windows.Forms.FolderBrowserDialog
-    $dialog.Description='Choose your own WoW Pandaria client folder. Official client files are not provided by DawnForge.'
+    $dialog.Description='Choose the installation folder for DawnForge Pandaria.'
     if($dialog.ShowDialog() -ne [System.Windows.Forms.DialogResult]::OK){return $false}
     $selected=$dialog.SelectedPath
     if((Split-Path -Leaf $selected) -eq '_pandaria_' -and (Test-Path -LiteralPath (Join-Path $selected 'Wow.exe'))) { $selected=Split-Path -Parent $selected }
@@ -286,12 +286,12 @@ $xaml=@'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="DawnForge Pandaria Launcher" Width="1280" Height="720" MinWidth="900" MinHeight="520" Background="#071B14" WindowStyle="None" ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen">
 <Viewbox Stretch="Uniform"><Canvas Width="1600" Height="900" Background="#071B14">
 <Canvas.Resources><Style TargetType="Button"><Setter Property="Background" Value="#E0123024"/><Setter Property="Foreground" Value="#FFE4B769"/><Setter Property="BorderBrush" Value="#B89953"/><Setter Property="BorderThickness" Value="1"/><Setter Property="FontSize" Value="23"/><Setter Property="FontWeight" Value="Bold"/><Setter Property="Cursor" Value="Hand"/></Style></Canvas.Resources>
-<Image x:Name="Art" Width="1600" Height="340" Stretch="UniformToFill"/>
+<TextBlock Canvas.Left="60" Canvas.Top="120" Width="1416" TextAlignment="Center" Text="DAWNFORGE PANDARIA" FontFamily="Georgia" FontSize="72" FontWeight="Bold" Foreground="#FFE4B769"/><Image x:Name="Art" Width="1600" Height="340" Stretch="UniformToFill"/>
 <Border Width="1600" Height="340"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#20000000" Offset="0"/><GradientStop Color="#D0071B14" Offset="1"/></LinearGradientBrush></Border.Background></Border>
 <StackPanel Canvas.Left="450" Canvas.Top="45" Width="790"><TextBlock Text="DAWNFORGE" FontFamily="Georgia" FontSize="72" FontWeight="Bold" Foreground="#FFE4B769" TextAlignment="Center"/><TextBlock Text="PANDARIA" FontFamily="Georgia" FontSize="64" Foreground="#FFFFD98A" TextAlignment="Center"/><TextBlock Text="WORLD OF WARCRAFT · MISTS OF PANDARIA 5.4.8" FontSize="23" Foreground="#FFEAD7AA" TextAlignment="Center"/></StackPanel>
 <Border Canvas.Left="1260" Canvas.Top="105" Width="320" Height="225" CornerRadius="12" Background="#EF071B14" BorderBrush="#B89953" BorderThickness="2"><StackPanel Margin="20"><TextBlock Text="REALM STATUS" FontSize="20" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="AUTH / WORLD: UNKNOWN" TextWrapping="Wrap" FontSize="21" Foreground="#BBD8BE" Margin="0,18,0,15"/><TextBlock x:Name="PlayerCount" Text="Players online: unknown" TextWrapping="Wrap" FontSize="22" Foreground="#FFE4B769"/></StackPanel></Border>
-<Button x:Name="Minimize" Canvas.Left="1440" Canvas.Top="8" Width="48" Height="42" Content="−"/><Button x:Name="Maximize" Canvas.Left="1490" Canvas.Top="8" Width="48" Height="42" Content="□"/><Button x:Name="Close" Canvas.Left="1540" Canvas.Top="8" Width="48" Height="42" Content="×"/>
-<Button x:Name="Home" Canvas.Left="130" Canvas.Top="340" Width="268" Height="62" Content="HOME"/><Button x:Name="Website" Canvas.Left="398" Canvas.Top="340" Width="268" Height="62" Content="WEBSITE"/><Button x:Name="Downloads" Canvas.Left="666" Canvas.Top="340" Width="268" Height="62" Content="DOWNLOADS"/><Button x:Name="Updates" Canvas.Left="934" Canvas.Top="340" Width="268" Height="62" Content="UPDATES"/><Button x:Name="Options" Canvas.Left="1202" Canvas.Top="340" Width="268" Height="62" Content="OPTIONS"/>
+<Button x:Name="Minimize" Content="−" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="1440" Canvas.Top="8" Width="48" Height="42" Content="−"/><Button x:Name="Maximize" Content="□" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="1490" Canvas.Top="8" Width="48" Height="42" Content="□"/><Button x:Name="Close" Content="×" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="1540" Canvas.Top="8" Width="48" Height="42" Content="×"/>
+<Button x:Name="Home" Content="HOME" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="130" Canvas.Top="340" Width="268" Height="62" Content="HOME"/><Button x:Name="Website" Content="WEBSITE" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="398" Canvas.Top="340" Width="268" Height="62" Content="WEBSITE"/><Button x:Name="Downloads" Content="DOWNLOADS" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="666" Canvas.Top="340" Width="268" Height="62" Content="DOWNLOADS"/><Button x:Name="Updates" Content="UPDATES" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="934" Canvas.Top="340" Width="268" Height="62" Content="UPDATES"/><Button x:Name="Options" Content="OPTIONS" Foreground="#FFFFE7B7" FontSize="24" Canvas.Left="1202" Canvas.Top="340" Width="268" Height="62" Content="OPTIONS"/>
 <Border Canvas.Left="20" Canvas.Top="420" Width="865" Height="270" CornerRadius="12" BorderBrush="#B89953" BorderThickness="2" Background="#173B2A"><Grid><Image x:Name="WelcomeArt" Stretch="UniformToFill" Opacity=".45"/><StackPanel VerticalAlignment="Center"><TextBlock Text="WELCOME TO" FontFamily="Georgia" FontSize="30" Foreground="#E7D5A5" TextAlignment="Center"/><TextBlock Text="DAWNFORGE PANDARIA" FontFamily="Georgia" FontSize="43" Foreground="#FFE4B769" TextAlignment="Center"/><TextBlock Text="A NEW CHAPTER IN THE MISTS" FontSize="21" Foreground="#E7D5A5" TextAlignment="Center" Margin="0,18,0,0"/></StackPanel></Grid></Border>
 <Border Canvas.Left="900" Canvas.Top="420" Width="680" Height="270" CornerRadius="12" BorderBrush="#B89953" BorderThickness="2" Background="#0D261D"><StackPanel Margin="24"><TextBlock Text="NEWS &amp; UPDATES" FontSize="24" FontWeight="Bold" Foreground="#FFE4B769"/><TextBlock Text="Pandaria development" FontSize="23" Foreground="#F5E9CE" Margin="0,22,0,4"/><TextBlock Text="Realm integration and Windows client testing in progress." TextWrapping="Wrap" FontSize="19" Foreground="#B6C8B8"/><TextBlock Text="Client 5.4.8 · Build 18414" FontSize="22" Foreground="#F5E9CE" Margin="0,22,0,4"/><TextBlock Text="Check the website for the latest announcements." FontSize="19" Foreground="#B6C8B8"/></StackPanel></Border>
 <StackPanel Canvas.Left="35" Canvas.Top="720" Width="1110"><TextBlock x:Name="Status" Text="Select your game folder in Options." TextWrapping="Wrap" FontSize="23" Foreground="#F5E9CE"/><TextBlock Text="World of Warcraft: Mists of Pandaria · Build 18414" FontSize="17" Foreground="#B6C8B8" Margin="0,6,0,10"/><ProgressBar x:Name="Progress" Height="20" Maximum="100" Background="#203D2C" Foreground="#52C96A"/></StackPanel>
@@ -315,7 +315,7 @@ $window.FindName('Close').Add_Click({$window.Close()})
 $window.FindName('Minimize').Add_Click({$window.WindowState=[System.Windows.WindowState]::Minimized})
 $window.FindName('Maximize').Add_Click({if($window.WindowState -eq 'Maximized'){$window.WindowState='Normal'}else{$window.WindowState='Maximized'}})
 $window.Add_MouseLeftButtonDown({if([System.Windows.Input.Mouse]::GetPosition($window).Y -lt 48 -and $_.ChangedButton -eq [System.Windows.Input.MouseButton]::Left){$window.DragMove()}})
-$window.FindName('Home').Add_Click({Check-Server;Set-Status 'Ready. Choose your existing client in Options, then check updates.' 0})
+$window.FindName('Home').Add_Click({Check-Server;Set-Status 'Ready. Download or update your game.' 0})
 $window.FindName('Website').Add_Click({if(Valid-Https $cfg.SiteUrl){Start-Process ([string]$cfg.SiteUrl)}else{Err 'Website URL is invalid.'}})
 $window.FindName('Options').Add_Click({try{Show-Options}catch{Err $_.Exception.Message}})
 $window.FindName('Downloads').Add_Click({try{Sync-Files}catch{Set-Status 'Download or repair failed.' 0;Err $_.Exception.Message}})
@@ -326,7 +326,7 @@ $window.ShowDialog() | Out-Null){$window.FindName('PlayerCount').Text="Players o
  }catch{}
 }
 function Update-Launcher {
-    $manifest=Get-Manifest
+    try {$manifest=Get-Manifest} catch {return $false}
     $remote=$manifest.launcher
     if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
     $current=[Version]'0.1.0';$latest=[Version]([string]$remote.version)
@@ -363,7 +363,9 @@ function Refresh-PlayState {
 function Play-Game {
  if(-not (Ensure-GameFolder)){return}
  if(-not (Client-Installed)){Sync-Files; if(-not (Client-Installed)){return}}
- Err 'Realm connection is not yet verified. PLAY will be enabled after Windows login testing.'
+ $exe=Join-Path $cfg.GameDir 'Wow-64.exe'
+ if(-not (Test-Path -LiteralPath $exe)){$exe=Join-Path $cfg.GameDir 'Wow.exe'}
+ Start-Process -FilePath $exe -WorkingDirectory $cfg.GameDir
 }
 function Show-Options {
     # Public options deliberately expose only the user's local game folder.
@@ -413,10 +415,10 @@ $xaml=@'
  <Viewbox Stretch="Uniform" StretchDirection="Both"><Canvas Width="1536" Height="1024" Background="#10251D">
  <Image x:Name="Art" Width="1536" Height="1024" Canvas.Left="0" Canvas.Top="0" Stretch="Fill"/>
  <Border Canvas.Left="1046" Canvas.Top="501" Width="465" Height="264" BorderBrush="#A88A4E" BorderThickness="2" CornerRadius="9" Background="#FF10271F">
-  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE FOREVER" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="25" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock Text="One permanent realm" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
+  <StackPanel Margin="28,16"><TextBlock Text="DAWNFORGE PANDARIA" FontWeight="Bold" FontFamily="Georgia" FontSize="25" Foreground="#FFE4B769"/><TextBlock x:Name="ServerTitle" Text="Checking gateway..." Foreground="#FFDBB774" FontSize="25" Margin="0,14,0,12"/><TextBlock Text="Website: dawnforge.eu" Foreground="#FFCFD7E1" FontSize="19"/><TextBlock x:Name="PlayerCount" Text="Players online: unknown" Foreground="#FFAFB5BF" FontSize="18" Margin="0,12,0,0"/></StackPanel>
  </Border>
  <Border Canvas.Left="35" Canvas.Top="768" Width="998" Height="135" Background="#FF10271F" CornerRadius="8" BorderBrush="#806A4B" BorderThickness="2">
-  <Grid Margin="24,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions><TextBlock x:Name="Status" Text="Select your existing WoW Pandaria game folder in Options." Foreground="#FFEBD3AA" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap"/><ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" Height="18" Background="#FF0A1320" Foreground="#FF40D36D" Value="0" /></Grid>
+  <Grid Margin="24,20"><Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="26"/></Grid.RowDefinitions><TextBlock x:Name="Status" Text="Choose DOWNLOADS to install DawnForge Pandaria." Foreground="#FFEBD3AA" FontSize="22" VerticalAlignment="Center" TextWrapping="Wrap"/><ProgressBar x:Name="Progress" Grid.Row="1" Maximum="100" Height="18" Background="#FF0A1320" Foreground="#FF40D36D" Value="0" /></Grid>
  </Border>
  <Button x:Name="Home" Canvas.Left="53" Canvas.Top="421" Width="298" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
  <Button x:Name="Website" Canvas.Left="358" Canvas.Top="421" Width="280" Height="75" Background="#CC10271F" BorderThickness="1" BorderBrush="#806A4B" Cursor="Hand"/>
