@@ -143,12 +143,22 @@ function Fetch-VerifiedFile([string]$url,[string]$sha,[string]$target,[Int64]$ma
         [Int64]$denominator=if($expectedSize -ge 0){$expectedSize}else{
             if($response.ContentLength -ge 0){$offset+$response.ContentLength}else{0}
         }
+        $clock=[Diagnostics.Stopwatch]::StartNew()
+        $lastUi=-1.0
         while(($n=$stream.Read($buffer,0,$buffer.Length)) -gt 0) {
             $total+=$n
             if($total -gt $maxBytes){throw 'Download exceeded permitted size.'}
             $out.Write($buffer,0,$n)
             if($denominator -gt 0) {
-                Set-Status ('Downloading '+[IO.Path]::GetFileName($target)+' - '+[Math]::Round($total/1MB,1)+' MB') ([int]([Math]::Min(100,100*$total/$denominator)))
+                if($clock.Elapsed.TotalSeconds-$lastUi -ge 0.25){
+                    $lastUi=$clock.Elapsed.TotalSeconds
+                    $speed=($total-$offset)/[Math]::Max(0.1,$lastUi)
+                    $all=if($script:downloadTotal -gt 0){$script:downloadTotal}else{$denominator}
+                    $done=if($script:downloadTotal -gt 0){$script:downloadDone+$total}else{$total}
+                    $pct=[Math]::Min(100,100*$done/$all)
+                    $eta=[TimeSpan]::FromSeconds([Math]::Min(864000,[Math]::Max(0,($all-$done)/[Math]::Max(1,$speed))))
+                    Set-Status ("{0:N2} / {1:N2} GB | {2:N1}% | {3:N1} MB/s | ETA {4}" -f ($done/1e9),($all/1e9),$pct,($speed/1e6),$eta.ToString('hh\:mm\:ss')) ([int]$pct)
+                }
             }
         }
     } finally {
@@ -190,15 +200,19 @@ function Sync-Files([bool]$repair=$false) {
     }
     $pending=Join-Path ([string]$cfg.GameDir) '.dawnforge-pandaria-download-pending'
     [IO.File]::WriteAllText($pending,'Pending download or repair; resume via DOWNLOAD.')
+    $script:downloadTotal=[Int64](($files | Measure-Object -Property size -Sum).Sum)
+    $script:downloadDone=[Int64]0
     $count=0
     foreach($f in $files){
         $count++
         if(-not $f.path -or -not $f.url -or -not $f.sha256){throw 'Incomplete file entry in manifest.'}
         $dest=Safe-Target ([string]$cfg.GameDir) ([string]$f.path)
-        Set-Status "Checking $count / $($files.Count): $($f.path)" 0
+        Set-Status "Checking $count / $($files.Count): $($f.path)"
         $fileSize=if($null -ne $f.size){[Int64]$f.size}else{[Int64]-1}
         Fetch-VerifiedFile ([string]$f.url) ([string]$f.sha256) $dest 85899345920 $fileSize | Out-Null
+        $script:downloadDone += $fileSize
     }
+    $script:downloadTotal=0
     Remove-Item -LiteralPath $pending -Force
     Set-Status 'Client files verified and up to date.' 100
     Refresh-PlayState
@@ -222,7 +236,7 @@ function Update-Launcher {
     try {$manifest=Get-Manifest} catch {return $false}
     $remote=$manifest.launcher
     if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
-    $current=[Version]'0.1.1';$latest=[Version]([string]$remote.version)
+    $current=[Version]'0.1.2';$latest=[Version]([string]$remote.version)
     if($latest -le $current){return $false}
     $res=[System.Windows.MessageBox]::Show("A newer launcher ($latest) is available. Install verified update now?",'Launcher update',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
     if($res -ne 'Yes'){return $true}
@@ -315,8 +329,9 @@ $xaml=@'
 <Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="218" Background="#FF08241B"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FF55E83D" FontSize="23" FontWeight="Bold" TextWrapping="Wrap" Text="Checking server..."/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock x:Name="PlayerCount" Foreground="#FFFFE7B7" FontSize="23" Text="Total online: unknown"/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock Foreground="#FFDAE9DB" FontSize="21" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
-<Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="23" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
+<Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="20" TextWrapping="Wrap" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
 <Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="43" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" BorderBrush="#FFE6C46D" BorderThickness="2"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF397B12" Offset="0"/><GradientStop Color="#FF164A05" Offset="0.5"/><GradientStop Color="#FF0B2B08" Offset="1"/></LinearGradientBrush></Border.Background><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template></Button>
+<TextBlock Canvas.Left="55" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="DAWNFORGE PANDARIA  |  Auto Updates  |  SHA-256 File Repair  |  Full Client Download"/><TextBlock Canvas.Left="1320" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="Launcher v0.1.2"/>
 </Canvas></Viewbox></Window>
 '@
 $window=[System.Windows.Markup.XamlReader]::Parse($xaml)
