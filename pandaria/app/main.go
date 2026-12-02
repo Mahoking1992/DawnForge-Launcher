@@ -3,38 +3,77 @@
 package main
 
 import (
-    _ "embed"
-    "crypto/sha256"
-    "fmt"
-    "os"
-    "os/exec"
-    "path/filepath"
-    "syscall"
+	"crypto/sha256"
+	"embed"
+	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"unsafe"
 )
 
-//go:embed launcher.ps1
-var script []byte
-
-//go:embed artwork.png
-var artwork []byte
-
+//go:embed launcher.ps1 launcher.xaml operations.ps1 artwork.png pandaria.ico
+var assets embed.FS
 
 func main() {
-    base := os.Getenv("LOCALAPPDATA")
-    if base == "" {return}
-    folder := filepath.Join(base,"DawnForgePandaria","Launcher")
-    if err:=os.MkdirAll(folder,0700);err!=nil{return}
-    files := map[string][]byte{"launcher.ps1":script,"artwork.png":artwork}
-    for name,data := range files {
-        dest:=filepath.Join(folder,name)
-        old,err:=os.ReadFile(dest)
-        if err==nil && sha256.Sum256(old)==sha256.Sum256(data){continue}
-        if err:=os.WriteFile(dest,data,0600);err!=nil{return}
-    }
-    exe,_:=os.Executable()
-    cmd:=exec.Command("powershell.exe","-NoProfile","-STA","-ExecutionPolicy","Bypass","-WindowStyle","Hidden","-File",filepath.Join(folder,"launcher.ps1"),"-AppDirectory",folder,"-LauncherExe",exe)
-    cmd.SysProcAttr=&syscall.SysProcAttr{HideWindow:true}
-    if out,err:=cmd.CombinedOutput();err!=nil{
-        _=os.WriteFile(filepath.Join(folder,"error.log"),[]byte(fmt.Sprintf("%v\n%s",err,out)),0600)
-    }
+	base := os.Getenv("LOCALAPPDATA")
+	if base == "" {
+		return
+	}
+	folder := filepath.Join(base, "DawnForgePandaria", "Launcher")
+	if err := os.MkdirAll(folder, 0700); err != nil {
+		return
+	}
+
+	// A single instance owns settings, partial downloads and the update handoff.
+	mutexName, _ := syscall.UTF16PtrFromString("Local\\DawnForge.Pandaria.Launcher")
+	kernel := syscall.NewLazyDLL("kernel32.dll")
+	handle, _, mutexErr := kernel.NewProc("CreateMutexW").Call(0, 0, uintptr(unsafe.Pointer(mutexName)))
+	if handle == 0 {
+		return
+	}
+	defer syscall.CloseHandle(syscall.Handle(handle))
+	if mutexErr == syscall.ERROR_ALREADY_EXISTS {
+		return
+	}
+
+	if err := launch(folder); err != nil {
+		_ = os.WriteFile(filepath.Join(folder, "error.log"), []byte(err.Error()), 0600)
+	}
+}
+
+func launch(folder string) error {
+	entries, err := assets.ReadDir(".")
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		data, err := assets.ReadFile(name)
+		if err != nil {
+			return err
+		}
+		dest := filepath.Join(folder, name)
+		old, err := os.ReadFile(dest)
+		if err == nil && sha256.Sum256(old) == sha256.Sum256(data) {
+			continue
+		}
+		if err := os.WriteFile(dest, data, 0600); err != nil {
+			return err
+		}
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	powershell := filepath.Join(os.Getenv("SystemRoot"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
+	cmd := exec.Command(powershell, "-NoProfile", "-STA", "-ExecutionPolicy", "Bypass", "-WindowStyle", "Hidden", "-File", filepath.Join(folder, "launcher.ps1"), "-AppDirectory", folder, "-LauncherExe", exe, "-LauncherPid", strconv.Itoa(os.Getpid()))
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return fmt.Errorf("%w\n%s", err, out)
+	}
+	_ = os.Remove(filepath.Join(folder, "error.log"))
+	return nil
 }

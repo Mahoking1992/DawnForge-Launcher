@@ -1,17 +1,14 @@
 # DawnForge Pandaria Launcher
 
-Design v0.1.0 — not a released executable.
+Windows x64 launcher for DawnForge Pandaria (client 5.4.8, build 18414). The Go executable embeds the English PowerShell/WPF interface, artwork and DF icon.
 
-Windows client 5.4.8 build 18414. Separate app directory and update channel from Forever and Vanilla.
+- **Play / Download** launches the selected installation or starts the download.
+- **Downloads** resumes an incomplete installation or verifies and repairs an existing one.
+- **Home** refreshes the realm status. **Website** opens the DawnForge website.
+- **Options** selects the game folder. **Updates** checks the launcher update feed immediately. The launcher also checks on startup.
 
-## Interface
-Jade and gold cinematic Pandaria theme. PLAY, DOWNLOADS, UPDATES; separate AUTH/WORLD health, real human player count (never count random bots as humans), client and launcher versions, transfer speed, progress, ETA, website, Discord and changelog.
+Client downloads use HTTPS and resume into partial files. A verified file replaces the installed file only after its SHA-256 matches. The launcher uses its own HTTPS update manifest and accepts release binaries from this repository.
 
-## Integration prerequisites
-- HTTPS status endpoint with explicit auth/world status and human count; unavailable fields shown as unknown.
-- HTTPS client manifest with relative paths, file sizes and SHA-256 hashes. Reject traversal and untrusted origins, verify downloads before replacement, resume interrupted transfers.
-- Separate launcher update manifest and trusted release verification.
-- Windows login and realmlist testing before release.
-- Confirm client redistribution rights before public distribution.
+## Build and verification
 
-No existing launcher or production deployment is modified.
+Run `./pandaria/build.ps1` from Windows PowerShell with Go installed, then run `./pandaria/test.ps1` in the same shell. The GitHub workflow builds the executable and runs the same parser, download/repair and WPF smoke tests. Publish the verified build as a versioned GitHub release asset, then update the Pandaria launcher manifest to point at that asset with its SHA-256.

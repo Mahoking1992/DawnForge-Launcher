@@ -1,9 +1,12 @@
-$ErrorActionPreference='Stop'
-Set-Location $PSScriptRoot
-$env:GOOS='windows'
-$env:GOARCH='amd64'
-$env:CGO_ENABLED='0'
-New-Item -ItemType Directory -Force dist | Out-Null
-go build -trimpath -ldflags '-s -w -H windowsgui' -o dist/DawnForgePandariaLauncher.exe app/main.go
-if($LASTEXITCODE -ne 0){throw 'Build failed'}
-Get-FileHash dist/DawnForgePandariaLauncher.exe -Algorithm SHA256
+$ErrorActionPreference = 'Stop'
+$env:GOOS = 'windows'
+$env:GOARCH = 'amd64'
+$env:CGO_ENABLED = '0'
+$artifact = Join-Path $PSScriptRoot 'dist/DawnForgePandariaLauncher.exe'
+New-Item -ItemType Directory -Force (Split-Path -Parent $artifact) | Out-Null
+Push-Location (Join-Path $PSScriptRoot 'app')
+try {
+    go build -trimpath -ldflags '-s -w -H windowsgui' -o $artifact .
+    if ($LASTEXITCODE) { throw 'Build failed.' }
+    Get-FileHash -LiteralPath $artifact -Algorithm SHA256
+} finally { Pop-Location }
