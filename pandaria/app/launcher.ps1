@@ -3,7 +3,7 @@ param(
     [Parameter(Mandatory=$true)][string]$LauncherExe
 )
 $ErrorActionPreference='Stop'
-Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,Microsoft.VisualBasic,System.IO.Compression,System.IO.Compression.FileSystem
+Add-Type -AssemblyName System.Drawing,PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,Microsoft.VisualBasic,System.IO.Compression,System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $settingsFile=Join-Path $AppDirectory 'settings.json'
 $defaultManifest='https://77.216.169.219/launcher-update.json'
@@ -218,25 +218,24 @@ function Sync-Files([bool]$repair=$false) {
     Refresh-PlayState
 }
 function Check-Server {
- $ServerTitle.Text='AUTH / WORLD: UNKNOWN'
+ $ServerTitle.Text='Checking server...'
  $ServerTitle.Foreground=[System.Windows.Media.Brushes]::Goldenrod
- $window.FindName('PlayerCount').Text='Total online: unknown'
+ $window.FindName('StatusDot').Fill=[System.Windows.Media.Brushes]::Goldenrod
+ $window.FindName('PlayerCount').Text='Players online: unknown'
  try {
  $r=Invoke-RestMethod -Uri 'https://77.216.169.219/api/status' -TimeoutSec 5
- if($r.auth -is [bool] -and $r.world -is [bool]){
- $a=if($r.auth){'ONLINE'}else{'OFFLINE'}
- $w=if($r.world){'ONLINE'}else{'OFFLINE'}
- $ServerTitle.Text="AUTH: $a | WORLD: $w"
- $ServerTitle.Foreground=if($r.auth -and $r.world){[System.Windows.Media.Brushes]::LawnGreen}else{[System.Windows.Media.Brushes]::Tomato}
- }
- if($null -ne $r.online_players){$window.FindName('PlayerCount').Text="Total online: $($r.online_players)"}
+ $online=$r.auth -and $r.world
+ $ServerTitle.Text=if($online){'Online'}else{'Offline'}
+ $ServerTitle.Foreground=if($online){[System.Windows.Media.Brushes]::LawnGreen}else{[System.Windows.Media.Brushes]::Tomato}
+ $window.FindName('StatusDot').Fill=$ServerTitle.Foreground
+ if($null -ne $r.online_players){$window.FindName('PlayerCount').Text="Players online: $($r.online_players)"}
  }catch{}
 }
 function Update-Launcher {
     try {$manifest=Get-Manifest} catch {return $false}
     $remote=$manifest.launcher
     if(-not $remote -or -not $remote.version -or -not $remote.url -or -not $remote.sha256){return $false}
-    $current=[Version]'0.1.2';$latest=[Version]([string]$remote.version)
+    $current=[Version]'0.1.3';$latest=[Version]([string]$remote.version)
     if($latest -le $current){return $false}
     $res=[System.Windows.MessageBox]::Show("A newer launcher ($latest) is available. Install verified update now?",'Launcher update',[System.Windows.MessageBoxButton]::YesNo,[System.Windows.MessageBoxImage]::Question)
     if($res -ne 'Yes'){return $true}
@@ -328,13 +327,26 @@ $xaml=@'
 <Button x:Name="Close" Canvas.Left="1463" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Minimize" Canvas.Left="1397" Canvas.Top="10" Width="64" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
 <Button x:Name="Maximize" Canvas.Left="1330" Canvas.Top="10" Width="60" Height="55" Background="Transparent" BorderThickness="0" Cursor="Hand" Opacity="0.01"/>
-<Border Canvas.Left="1055" Canvas.Top="530" Width="420" Height="218" Background="#FF08241B"><StackPanel Margin="12"><TextBlock x:Name="ServerTitle" Foreground="#FF55E83D" FontSize="23" FontWeight="Bold" TextWrapping="Wrap" Text="Checking server..."/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock x:Name="PlayerCount" Foreground="#FFFFE7B7" FontSize="23" Text="Total online: unknown"/><Border Height="1" Background="#806A4B" Margin="0,14,0,12"/><TextBlock Foreground="#FFDAE9DB" FontSize="21" Text="Client 5.4.8 (18414)"/></StackPanel></Border>
+<Border Canvas.Left="1040" Canvas.Top="466" Width="450" Height="282" CornerRadius="8" BorderBrush="#FFB99551" BorderThickness="1" Background="#FF08241B"><StackPanel Margin="16,12"><StackPanel Orientation="Horizontal"><Ellipse x:Name="StatusDot" Width="22" Height="22" Fill="Goldenrod" Margin="0,0,14,0"><Ellipse.Effect><DropShadowEffect Color="#FF60DF30" BlurRadius="16" ShadowDepth="0"/></Ellipse.Effect></Ellipse><StackPanel><TextBlock Text="DawnForge Pandaria" FontSize="26" FontWeight="SemiBold" Foreground="#FFFFE7B7"/><TextBlock x:Name="ServerTitle" Text="Checking server..." FontSize="22" Foreground="Goldenrod"/></StackPanel></StackPanel><Border Height="1" Background="#806A4B" Margin="0,12,0,10"/><TextBlock x:Name="PlayerCount" Foreground="#FFF1E9D7" FontSize="23" Text="Players online: unknown"/><Border Height="1" Background="#806A4B" Margin="0,10,0,10"/><TextBlock Foreground="#FFF1E9D7" FontSize="22" Text="Website: dawnforge.eu"/><Border Height="1" Background="#806A4B" Margin="0,10,0,10"/><TextBlock Foreground="#FFF1E9D7" FontSize="22" Text="Client: 5.4.8 (18414)"/></StackPanel></Border>
 <Border Canvas.Left="82" Canvas.Top="821" Width="900" Height="128" Background="#FF06241A"><StackPanel Margin="12"><TextBlock x:Name="Status" Foreground="#FFEBD3AA" FontSize="20" TextWrapping="Wrap" Text="Choose DOWNLOADS to install."/><ProgressBar x:Name="Progress" Height="24" Margin="0,16,0,0" Maximum="100" Foreground="#50D83A" Background="#07130C"/></StackPanel></Border>
 <Button x:Name="Play" Canvas.Left="1090" Canvas.Top="830" Width="360" Height="100" Foreground="#FFFFE7B7" FontFamily="Georgia" FontSize="43" FontWeight="Bold" Content="DOWNLOAD" Cursor="Hand"><Button.Template><ControlTemplate TargetType="Button"><Border CornerRadius="12" BorderBrush="#FFE6C46D" BorderThickness="2"><Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#FF397B12" Offset="0"/><GradientStop Color="#FF164A05" Offset="0.5"/><GradientStop Color="#FF0B2B08" Offset="1"/></LinearGradientBrush></Border.Background><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate></Button.Template></Button>
-<TextBlock Canvas.Left="55" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="DAWNFORGE PANDARIA  |  Auto Updates  |  SHA-256 File Repair  |  Full Client Download"/><TextBlock Canvas.Left="1320" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="Launcher v0.1.2"/>
+<TextBlock Canvas.Left="55" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="DAWNFORGE PANDARIA  |  Auto Updates  |  SHA-256 File Repair  |  Full Client Download"/><TextBlock Canvas.Left="1320" Canvas.Top="980" Foreground="#FFFFE7B7" FontSize="17" Text="Launcher v0.1.3"/>
 </Canvas></Viewbox></Window>
 '@
+Add-Type -TypeDefinition @'
+using System.Runtime.InteropServices;
+public static class PandariaIdentity {
+ [DllImport("shell32.dll", CharSet=CharSet.Unicode)]
+ public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+}
+'@
+[PandariaIdentity]::SetCurrentProcessExplicitAppUserModelID('DawnForge.Pandaria.Launcher') | Out-Null
 $window=[System.Windows.Markup.XamlReader]::Parse($xaml)
+try {
+ $ico=[System.Drawing.Icon]::ExtractAssociatedIcon($LauncherExe)
+ $window.Icon=[System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ico.Handle,[System.Windows.Int32Rect]::Empty,[System.Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+ $ico.Dispose()
+}catch{}
 $Art=$window.FindName('Art');$StatusText=$window.FindName('Status');$Progress=$window.FindName('Progress');$ServerTitle=$window.FindName('ServerTitle')
 $img=Join-Path $AppDirectory 'artwork.png'
 if(Test-Path -LiteralPath $img){
