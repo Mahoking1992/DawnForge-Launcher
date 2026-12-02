@@ -15,13 +15,16 @@ import (
 //go:embed launcher.ps1
 var script []byte
 
+//go:embed artwork.png
+var artwork []byte
+
 
 func main() {
     base := os.Getenv("LOCALAPPDATA")
     if base == "" {return}
     folder := filepath.Join(base,"DawnForgePandaria","Launcher")
     if err:=os.MkdirAll(folder,0700);err!=nil{return}
-    files := map[string][]byte{"launcher.ps1":script}
+    files := map[string][]byte{"launcher.ps1":script,"artwork.png":artwork}
     for name,data := range files {
         dest:=filepath.Join(folder,name)
         old,err:=os.ReadFile(dest)
