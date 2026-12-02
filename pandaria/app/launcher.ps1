@@ -6,8 +6,8 @@ $ErrorActionPreference='Stop'
 Add-Type -AssemblyName PresentationFramework,PresentationCore,WindowsBase,System.Windows.Forms,Microsoft.VisualBasic,System.IO.Compression,System.IO.Compression.FileSystem
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $settingsFile=Join-Path $AppDirectory 'settings.json'
-$defaultManifest='https://raw.githubusercontent.com/Mahoking1992/DawnForge-Launcher/main/pandaria/update-manifest.json'
-$defaultClientManifest='https://dawnforge.eu/pandaria-client/manifest.json'
+$defaultManifest='https://raw.githubusercontent.com/Mahoking1992/DawnForge-Launcher/pandaria-launcher/pandaria/update-manifest.json'
+$defaultClientManifest='https://77.216.169.219/client/manifest.json'
 $defaults=@{
     SiteUrl='https://dawnforge.eu/pandaria'
     ManifestUrl=$defaultManifest
@@ -207,7 +207,7 @@ function Check-Server {
  $ServerTitle.Text='AUTH / WORLD: UNKNOWN'
  $window.FindName('PlayerCount').Text='Players online: unknown'
  try {
- $r=Invoke-RestMethod -Uri 'https://dawnforge.eu/pandaria/api/status' -TimeoutSec 5
+ $r=Invoke-RestMethod -Uri 'https://77.216.169.219/api/status' -TimeoutSec 5
  if($r.auth -is [bool] -and $r.world -is [bool]){
  $a=if($r.auth){'ONLINE'}else{'OFFLINE'}
  $w=if($r.world){'ONLINE'}else{'OFFLINE'}
